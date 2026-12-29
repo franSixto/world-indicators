@@ -89,6 +89,20 @@ export function App() {
     return () => removeEventListener('popstate', back)
   }, [])
 
+  // Fetches the other paintings once the first is on screen, so changing section does not wait.
+  const paintings = Object.values(data?.art ?? {}).flatMap((art) => art ?? []).map((art) => `${art.small} ${art.large}`).join()
+  useEffect(() => {
+    const id = setTimeout(() => {
+      for (const pair of paintings.split(',').filter(Boolean)) {
+        const [small, large] = pair.split(' ')
+        const image = new Image()
+        image.sizes = '(orientation: portrait) 180vh, 115vw'
+        image.srcset = `${small} 1400w, ${large} 2560w`
+      }
+    }, 4000)
+    return () => clearTimeout(id)
+  }, [paintings])
+
   const layers = useMemo<GlassSearchLayer[]>(() => data ? [
     { value: 'figures', label: 'Figures', icon: <ChartLine />, items: data.indicators.map((i) => ({ value: i.id, label: i.label, description: withUnit(i.value, i), keywords: [i.category] })) },
     { value: 'lists', label: 'Lists', icon: <ListIcon />, items: data.lists.map((l) => ({ value: l.id, label: l.title, keywords: [l.category, ...l.items.map((i) => i.title)] })) },

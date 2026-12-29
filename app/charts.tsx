@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { date, isWeb, reducedMotion, withUnit, type Indicator, type Item, type Point } from './data'
+import { date, isWeb, reducedMotion, withUnit, type Indicator, type Item, type Point, type Snapshot } from './data'
 
 /** Eases between two sets of values, so changing the series bends the line into its new shape. */
 function useMorph(values: number[]) {
@@ -27,7 +27,7 @@ function useMorph(values: number[]) {
 
 const HEIGHT = 100
 
-export function LineChart({ indicator, className = '', interactive = true }: { indicator: Indicator; className?: string; interactive?: boolean }) {
+export function LineChart({ indicator, className = '', interactive = true, still = false }: { indicator: Indicator; className?: string; interactive?: boolean; still?: boolean }) {
   const series = indicator.series as Point[]
   const raw = series.map((p) => p[1])
   const min = Math.min(...raw)
@@ -46,7 +46,7 @@ export function LineChart({ indicator, className = '', interactive = true }: { i
 
   return (
     <div className={`relative ${className}`} onPointerMove={interactive ? move : undefined} onPointerDown={interactive ? move : undefined} onPointerLeave={() => setAt(null)}>
-      <svg aria-hidden viewBox={`0 0 100 ${HEIGHT}`} preserveAspectRatio="none" className="draw block size-full overflow-visible">
+      <svg aria-hidden viewBox={`0 0 100 ${HEIGHT}`} preserveAspectRatio="none" className={`block size-full overflow-visible ${still ? '' : 'draw'}`}>
         <path className="area" d={`${line}L100,${HEIGHT}L0,${HEIGHT}Z`} />
         <path className="line" d={line} />
       </svg>
@@ -62,6 +62,17 @@ export function LineChart({ indicator, className = '', interactive = true }: { i
   )
 }
 
+export function Credit({ data, id, when }: { data: Snapshot; id: string; when?: string }) {
+  const source = data.sources.find((s) => s.id === id)!
+  return (
+    <p className="text-xs leading-relaxed">
+      {when && `${date(when)}, `}
+      <a href={source.home} target="_blank" rel="noopener noreferrer" className="relative underline decoration-white/40 underline-offset-2 hover:decoration-white">{source.name}</a>
+      {source.status === 'stale' && source.fetchedAt && <span className="block text-amber-200">Source unavailable. Showing data saved {date(source.fetchedAt)}.</span>}
+    </p>
+  )
+}
+
 export function Title({ item }: { item: Item }) {
   if (!isWeb(item.url)) return <>{item.title}</>
   return <a href={item.url} target="_blank" rel="noopener noreferrer" className="decoration-white/40 underline-offset-4 hover:underline">{item.title}</a>
@@ -73,9 +84,9 @@ const step = (i: number) => ({ '--i': i }) as CSSProperties
 export function RankBars({ items }: { items: Item[] }) {
   const max = Math.max(...items.map((i) => i.n ?? 0)) || 1
   return (
-    <ul className="grid gap-3.5">
+    <ul className="grid gap-x-10 gap-y-3 sm:grid-cols-2">
       {items.map((item, i) => (
-        <li key={item.title} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5">
+        <li key={item.title} data-row className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5">
           <span className="truncate"><Title item={item} /></span>
           <span className="font-medium tabular-nums">{item.value}{item.detail && <span className="muted font-normal"> {item.detail}</span>}</span>
           <span className="col-span-2 h-2">
@@ -93,9 +104,9 @@ export function DotScale({ items }: { items: Item[] }) {
   const min = Math.min(...values)
   const span = Math.max(...values) - min || 1
   return (
-    <ul className="grid gap-2.5">
+    <ul className="grid gap-1.5 text-sm short:gap-1">
       {items.map((item, i) => (
-        <li key={item.title} className="grid grid-cols-[7rem_minmax(0,1fr)_3.75rem] items-center gap-3">
+        <li key={item.title} data-row className="grid grid-cols-[6.5rem_minmax(0,1fr)_3.25rem] items-center gap-3">
           <span className="truncate">{item.title}</span>
           <span className="relative h-3 px-1.5">
             <span className="absolute inset-x-0 top-1/2 h-px bg-white/20" />
@@ -113,12 +124,12 @@ export function DotScale({ items }: { items: Item[] }) {
 /** Rings sized by magnitude, spreading out as the ground does. */
 export function Quakes({ items }: { items: Item[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
       {items.map((item, i) => {
         const size = 34 + Math.max(0, (item.n ?? 4.5) - 4.5) * 34
         return (
-          <li key={`${item.title}${item.time}`} className="flex flex-col items-center text-center text-sm">
-            <span className="relative mb-2 grid h-28 w-full place-items-center">
+          <li key={`${item.title}${item.time}`} data-row className="flex flex-col items-center text-center text-sm">
+            <span className="relative mb-1 grid h-24 w-full short:h-20 place-items-center">
               {[0, 3].map((offset) => (
                 <span key={offset} aria-hidden className="ripple absolute rounded-full border-2 border-(--accent)" style={{ ...step(i + offset), width: size * 1.6, height: size * 1.6 }} />
               ))}

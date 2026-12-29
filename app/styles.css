@@ -15,32 +15,26 @@ body { margin: 0; min-height: 100dvh; font-weight: 350; }
 /* In the base layer, so the kit's own focus styles win. */
 @layer base { :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; } }
 
-.panel {
-  position: relative; border-radius: 24px; border: 1px solid #ffffff1f; background-color: #ffffff12;
-}
-/* A light that follows the pointer, only where the panel can be pressed. */
-.panel-press { cursor: pointer; transition: border-color .25s, background-color .25s; }
-.panel-press:hover { border-color: #ffffff59; background-color: #ffffff1c;
-  background-image: radial-gradient(16rem circle at var(--x, 50%) var(--y, 50%), #ffffff24, transparent); }
-
+/* One shadow for the whole word: letters that move on their own would shade each other. */
+h1.on-art, .on-art h1 { text-shadow: none; filter: drop-shadow(0 1px 1px #0007) drop-shadow(0 3px 14px #0008); }
 .on-art { text-shadow: 0 1px 2px #0009, 0 2px 24px #0008; }
 .scene { transition: opacity .45s ease; }
 .muted { color: #c3cfdd; }
 
 .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .area { fill: var(--accent); opacity: .13; }
+/* The line drawn over the painting: brighter, with its own shadow so it holds on any colour. */
+.on-art-line .line { stroke: #fff; stroke-width: 3; filter: drop-shadow(0 2px 5px #000b); }
+.on-art-line .area { display: none; }
+.light { box-shadow: 0 0 0 5px #ffffff40, 0 0 26px 9px var(--accent); }
 
 @media (prefers-reduced-motion: no-preference) {
   .draw { animation: draw 1.3s cubic-bezier(.3, 0, .1, 1) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
   .grow { transform-origin: left; animation: grow .9s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
   .slide { animation: slide 1s cubic-bezier(.2, .9, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
   .ripple { animation: ripple 3s ease-out infinite; animation-delay: calc(var(--i, 0) * -500ms); }
-  .reveal { animation: reveal 2.6s cubic-bezier(.16, .8, .2, 1) backwards; }
-  .arrive { animation: arrive .9s cubic-bezier(.2, .9, .2, 1) backwards; animation-delay: calc(700ms + var(--i, 0) * 110ms); }
   .hint { animation: hint 1.4s ease-in-out 3.2s 2; }
 }
-@keyframes reveal { from { transform: scale(1.09); opacity: 0; } }
-@keyframes arrive { from { transform: translateY(28px); opacity: 0; } }
 @keyframes draw { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes slide { from { left: 0; } }

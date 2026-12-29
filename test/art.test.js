@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLLECTION, describeArt, pickArt } from '../src/art.js';
+import { collectScenes, COLLECTION, describeArt, pickArt, pickScenes, THEMES } from '../src/art.js';
 
 const at = (iso) => pickArt(new Date(iso)).id;
 
@@ -27,4 +27,28 @@ test('describes an artwork with a clean title and artist', () => {
 
 test('refuses an artwork that is no longer CC0', () => {
   assert.throws(() => describeArt(artwork({ share_license_status: 'Copyrighted' })), /CC0/);
+});
+
+test('every section has its own painting, all different on any day', () => {
+  for (let day = 0; day < 400; day++) {
+    const ids = Object.values(pickScenes(new Date(Date.UTC(2026, 11, 29 + day)))).map((work) => work.id);
+    assert.equal(ids.length, 5);
+    assert.equal(new Set(ids).size, 5, `day ${day}: ${ids}`);
+  }
+});
+
+test('themes only name paintings of the collection', () => {
+  const known = new Set(COLLECTION.map((work) => work.id));
+  for (const id of Object.values(THEMES).flat()) assert.ok(known.has(id), String(id));
+});
+
+test('a section keeps its previous painting when the museum does not answer', async () => {
+  const previous = { money: { id: 1, title: 'Before' } };
+  const { art, errors } = await collectScenes({
+    now: new Date('2026-12-29T12:00:00Z'), folder: new URL('file:///nowhere/'), previous,
+    fetchOk: async () => { throw new Error('HTTP 503'); },
+  });
+  assert.equal(art.money.title, 'Before');
+  assert.equal(art.space, null);
+  assert.equal(errors.length, 5);
 });

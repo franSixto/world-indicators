@@ -49,6 +49,26 @@ export function pickArt(now) {
   return COLLECTION.at(days % COLLECTION.length);
 }
 
+/** Paintings that suit each section: trade and gold, people at work, wild nature, night skies. */
+export const THEMES = {
+  money: [151343, 136911, 119697, 155626, 151344, 135840, 147464],
+  people: [173180, 151904, 95272, 150054, 173632, 143261, 169614],
+  planet: [172815, 141168, 106088, 93014, 135173, 125236, 143477],
+  space: [144967, 109239, 127224, 150968, 141640, 141639, 140338],
+};
+
+/** The painting of the day for the cover, and one per section that no other place shows that day. */
+export function pickScenes(now) {
+  const days = Math.floor((now.getTime() - FIRST_DAY) / 86_400_000);
+  const scenes = { today: pickArt(now) };
+  for (const [section, ids] of Object.entries(THEMES)) {
+    const used = Object.values(scenes).map((work) => work.id);
+    const id = ids.map((_, i) => ids.at((days + i) % ids.length)).find((candidate) => !used.includes(candidate));
+    scenes[section] = COLLECTION.find((work) => work.id === id);
+  }
+  return scenes;
+}
+
 export function describeArt(artwork) {
   if (artwork.share_license_status !== 'CC0') throw new Error(`Artwork ${artwork.id} is not CC0`);
   return {
@@ -61,9 +81,8 @@ export function describeArt(artwork) {
   };
 }
 
-/** Saves the painting of the day in two sizes and returns what the page needs to show it. */
-export async function collectArt({ now, folder, previous, fetchOk }) {
-  const { id, inset = 0.012 } = pickArt(now);
+/** Saves a painting in two sizes and returns what the page needs to show it. */
+async function savePainting({ id, inset = 0.012 }, { folder, previous, fetchOk }) {
   const files = { large: `${id}-2560.webp`, small: `${id}-1400.webp` };
   const saved = await Promise.all(Object.values(files).map((f) => access(new URL(f, folder)))).then(() => true, () => false);
   if (saved && previous?.id === id) return previous;
@@ -78,4 +97,18 @@ export async function collectArt({ now, folder, previous, fetchOk }) {
   await Promise.all([[files.large, 2560], [files.small, 1400]].map(([file, size]) =>
     painting.clone().resize({ width: size }).webp({ quality: 82 }).toFile(decodeURIComponent(new URL(file, folder).pathname))));
   return { ...art, large: `data/art/${files.large}`, small: `data/art/${files.small}` };
+}
+
+export async function collectScenes({ now, folder, previous, fetchOk }) {
+  const errors = [];
+  const scenes = await Promise.all(Object.entries(pickScenes(now)).map(async ([section, work]) => {
+    const before = previous?.[section] ?? null;
+    try {
+      return [section, await savePainting(work, { folder, previous: before, fetchOk })];
+    } catch (error) {
+      errors.push(`${section}: ${error.message}`);
+      return [section, before];
+    }
+  }));
+  return { art: Object.fromEntries(scenes), errors };
 }

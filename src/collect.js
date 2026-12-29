@@ -1,5 +1,5 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
-import { collectArt } from './art.js';
+import { collectScenes } from './art.js';
 import { buildSnapshot } from './snapshot.js';
 import { sources } from './sources.js';
 
@@ -17,14 +17,12 @@ const fetchJson = async (url) => (await fetchOk(url)).json();
 
 const previous = await readFile(file, 'utf8').then(JSON.parse).catch(() => null);
 const now = new Date();
-const [snapshot, art] = await Promise.all([
+const [snapshot, { art, errors }] = await Promise.all([
   buildSnapshot(sources, { now, previous, fetchJson }),
-  collectArt({ now, folder: new URL('art/', file), previous: previous?.art, fetchOk }).catch((error) => {
-    console.log(`stale art: ${error.message}`);
-    return previous?.art ?? null;
-  }),
+  collectScenes({ now, folder: new URL('art/', file), previous: previous?.art, fetchOk }),
 ]);
 
+for (const error of errors) console.log(`stale painting, ${error}`);
 for (const s of snapshot.sources) console.log(`${s.status.padEnd(5)} ${s.id}${s.error ? `: ${s.error}` : ''}`);
 
 if (snapshot.sources.every((s) => s.status !== 'ok')) {
@@ -35,4 +33,4 @@ if (snapshot.sources.every((s) => s.status !== 'ok')) {
 const temp = new URL('snapshot.tmp', file);
 await writeFile(temp, JSON.stringify({ ...snapshot, art }));
 await rename(temp, file);
-console.log(`${snapshot.indicators.length} indicators, ${snapshot.lists.length} lists, painting: ${art?.title ?? 'none'}`);
+console.log(`${snapshot.indicators.length} indicators, ${snapshot.lists.length} lists, paintings: ${Object.values(art).map((a) => a?.title ?? 'none').join('; ')}`);

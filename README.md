@@ -18,13 +18,19 @@ Open http://localhost:4173. Needs Node 22 or later. `npm run build` writes the s
 
 `src/collect.js` calls every source once and writes `public/data/snapshot.json`. The page only reads that file, so visitors never call the APIs. If a source fails, its last good data stays on the page with a notice.
 
-## Painting of the day
+## Paintings
 
-`src/art.js` holds a hand-picked list of CC0 paintings from the Cleveland Museum of Art. The collector saves one per day in `public/data/art/`, so the page never calls the museum. To add one, use a wide work without text or frames and check it behind the widgets.
+`src/art.js` holds a hand-picked list of CC0 paintings from the Cleveland Museum of Art. Each day the collector saves one for the cover and one per section in `public/data/art/`, so the page never calls the museum. To add one, use a wide work without text or frames, check it behind the widgets, and list its id in `THEMES` if it suits a section.
+
+## Sections and motion
+
+Each section is one screen: a painting (`app/Scene.tsx`) and chapters (`app/sections.tsx`). Changing chapter moves the camera over the painting. `app/motion.tsx` holds the [GSAP](https://gsap.com) reveals: mark an element with `data-drop` or `data-row` inside `Discover`. Nothing moves when the visitor prefers reduced motion.
+
+GSAP's standard licence is free as long as visitors are not charged for access.
 
 ## Add a source
 
-Write a test in `test/sources.test.js`, then add an entry to `src/sources.js` with an `id`, `name`, `home`, `url(now)` and a pure `parse(data, now)`. Then place its indicators or lists in `app/sections.tsx`. New categories also go in `SECTION_OF` in `app/data.ts`.
+Write a test in `test/sources.test.js`, then add an entry to `src/sources.js` with an `id`, `name`, `home`, `url(now)` and a pure `parse(data, now)`. Then place its indicators or lists in a chapter in `app/sections.tsx`. New categories also go in `SECTION_OF` in `app/data.ts`.
 
 ## Glass
 

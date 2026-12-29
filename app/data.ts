@@ -8,7 +8,7 @@ export type Item = { title: string; n?: number; value?: string; detail?: string;
 export type List = { id: string; category: string; title: string; source: string; items: Item[] }
 export type Art = { id: number; title: string; artist: string; year: string; url: string; large: string; small: string }
 export type Snapshot = {
-  art?: Art | null
+  art?: Partial<Record<Section, Art | null>>
   generatedAt: string; sources: Source[]; indicators: Indicator[]; lists: List[]
   stripes: { source: string; years: [year: number, anomaly: number][] } | null
 }
