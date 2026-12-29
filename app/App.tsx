@@ -120,7 +120,7 @@ export function App() {
         // Resting glass keeps its last picture of the page; a resize makes it look again.
         onTransitionEnd={() => dispatchEvent(new Event('resize'))} />)}
 
-      <header className="absolute inset-x-0 top-0 z-10 flex justify-end px-4 pt-5 sm:px-10">
+      <header className="chrome absolute inset-x-0 top-0 z-10 flex justify-end px-4 pt-5 sm:px-10">
         <GlassSearch
           label="Search indicators"
           placeholder="Search indicators"
@@ -136,7 +136,7 @@ export function App() {
       </header>
 
       <main>
-        <GlassTabBar aria-label="Sections" items={ITEMS} value={section} onValueChange={go} className="fixed inset-x-0 bottom-5 z-20 mx-auto" style={{ width: 'min(28rem, calc(100% - 1.5rem))' }}>
+        <GlassTabBar aria-label="Sections" items={ITEMS} value={section} onValueChange={go} className="chrome fixed inset-x-0 bottom-5 z-20 mx-auto" style={{ width: 'min(28rem, calc(100% - 1.5rem))' }}>
           {SECTIONS.map((s) => {
             const View = VIEWS[s]
             return <GlassTabBarPanel key={s} value={s}>{s === section && <View data={data} open={setDetail} />}</GlassTabBarPanel>
@@ -144,7 +144,7 @@ export function App() {
         </GlassTabBar>
       </main>
 
-      <footer className="mx-auto max-w-7xl px-4 pt-10 pb-36 text-sm sm:px-10">
+      <footer className="chrome mx-auto max-w-7xl px-4 pt-10 pb-36 text-sm sm:px-10">
         <h2 className="text-lg font-semibold">Sources</h2>
         <p className="muted mt-1 max-w-[60ch]">Updated {date(data.generatedAt)}, {time(data.generatedAt)}. Every figure comes from a free, publicly accessible source. Check each source's terms before reusing its data.</p>
         <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5">
