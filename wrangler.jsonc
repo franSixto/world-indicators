@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "world-indicators",
+  "compatibility_date": "2026-12-29",
+  // Static files only: no Worker code runs, so visits do not use the daily request quota.
+  "assets": { "directory": "./dist" }
+}

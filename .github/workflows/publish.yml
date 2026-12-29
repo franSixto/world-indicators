@@ -1,0 +1,44 @@
+name: Collect and publish
+on:
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+        if: github.event_name != 'schedule'
+      # Restores the last good snapshot so a failing source can fall back to it.
+      - uses: actions/cache@v4
+        with:
+          path: public/data
+          key: snapshot-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: snapshot-
+      - run: npm run collect
+      - run: npm run build
+      # Only this step can read the token.
+      - name: Deploy to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::Not deployed: the CLOUDFLARE_API_TOKEN secret is missing."
+            exit 0
+          fi
+          npx wrangler deploy
