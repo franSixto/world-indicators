@@ -8,6 +8,7 @@
   },
   "scripts": {
     "collect": "node src/collect.js",
+    "paint": "node src/paint.js",
     "start": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

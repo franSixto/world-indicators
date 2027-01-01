@@ -166,7 +166,6 @@ export const sources = [
       })] };
     },
   },
-  worldBank('renewables', 'EG.FEC.RNEW.ZS', { category: 'planet', label: 'Renewable share of energy use', unit: '%', decimals: 1 }),
   {
     id: 'usgs',
     name: 'US Geological Survey',

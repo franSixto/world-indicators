@@ -4,6 +4,7 @@ import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescripti
 import { GlassSearch, type GlassSearchLayer } from '@/components/liquid-glass/glass-search'
 import { GlassTabBar, GlassTabBarPanel } from '@/components/liquid-glass/glass-tab-bar'
 import { LineChart } from './charts'
+import { artOf, open, update } from './feed'
 import { changeText, date, time, isWeb, number, SECTIONS, sectionOf, withUnit, type Indicator, type Section, type Snapshot } from './data'
 import { Money, People, Planet, Space } from './sections'
 import { Today } from './Today'
@@ -64,17 +65,25 @@ export function App() {
   const [detail, setDetail] = useState<Indicator | null>(null)
 
   useEffect(() => {
-    const load = () => fetch('data/snapshot.json', { cache: 'no-cache' })
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() })
-      .then((next: Snapshot) => setData((now) => now?.generatedAt === next.generatedAt ? now : next), (error) => { console.error(error); setFailed(true) })
+    let current: Snapshot | null = null
+    let busy = false
+    const show = (next: Snapshot) => { current = next; setData({ ...next, art: artOf(new Date()) }) }
+    const load = async () => {
+      if (busy) return
+      busy = true
+      try {
+        if (!current) show(await open())
+        show(await update(current!, show))
+      } catch (error) { console.error(error); setFailed(true) } finally { busy = false }
+    }
     load()
-    // A page left open keeps up with the collector.
-    const refresh = () => { if (!document.hidden) load() }
-    const timer = setInterval(refresh, 5 * 60_000)
-    document.addEventListener('visibilitychange', refresh)
+    // An open page keeps up by itself: every minute it asks the sources whose time has come.
+    const tick = () => { if (!document.hidden) load() }
+    const timer = setInterval(tick, 60_000)
+    document.addEventListener('visibilitychange', tick)
     const sync = () => { setSection(fromHash()); scrollTo(0, 0) }
     addEventListener('hashchange', sync)
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); removeEventListener('hashchange', sync) }
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); removeEventListener('hashchange', sync) }
   }, [])
 
   const go = (next: string) => {
@@ -109,7 +118,7 @@ export function App() {
   ] : [], [data])
 
   if (!data) {
-    return <p role="status" className="grid min-h-dvh place-items-center p-8 text-center">{failed ? 'The data could not be loaded. Run "npm run collect", then reload this page.' : 'Loading the latest data…'}</p>
+    return <p role="status" className="grid min-h-dvh place-items-center p-8 text-center">{failed ? 'The data could not be loaded. Check your connection, then reload this page.' : 'Loading the latest data…'}</p>
   }
 
   const providers = [...new Map(data.sources.map((s) => [s.name, s])).values()].filter((s) => isWeb(s.home))
@@ -152,7 +161,7 @@ export function App() {
         </ul>
       </footer>
 
-      <Detail indicator={detail} onClose={() => setDetail(null)} />
+      <Detail indicator={detail && (data.indicators.find((i) => i.id === detail.id) ?? detail)} onClose={() => setDetail(null)} />
     </div>
   )
 }

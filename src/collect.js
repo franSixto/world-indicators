@@ -1,28 +1,23 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
-import { collectScenes } from './art.js';
 import { buildSnapshot } from './snapshot.js';
 import { sources } from './sources.js';
 
 const file = new URL('../public/data/snapshot.json', import.meta.url);
 
-async function fetchOk(url) {
+async function fetchJson(url) {
   const response = await fetch(url, {
-    headers: { 'user-agent': 'world-indicators/0.1' },
+    // With an origin, shared caches keep the permission that visitors' browsers need to read the same address.
+    headers: { 'user-agent': 'world-indicators/0.1', origin: 'https://world-indicators.example' },
     signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response;
+  return response.json();
 }
-const fetchJson = async (url) => (await fetchOk(url)).json();
 
 const previous = await readFile(file, 'utf8').then(JSON.parse).catch(() => null);
 const now = new Date();
-const [snapshot, { art, errors }] = await Promise.all([
-  buildSnapshot(sources, { now, previous, fetchJson }),
-  collectScenes({ now, folder: new URL('art/', file), previous: previous?.art, fetchOk }),
-]);
+const snapshot = await buildSnapshot(sources, { now, previous, fetchJson });
 
-for (const error of errors) console.log(`stale painting, ${error}`);
 for (const s of snapshot.sources) console.log(`${s.status.padEnd(5)} ${s.id}${s.error ? `: ${s.error}` : ''}`);
 
 if (snapshot.sources.every((s) => s.status !== 'ok')) {
@@ -31,6 +26,6 @@ if (snapshot.sources.every((s) => s.status !== 'ok')) {
 }
 
 const temp = new URL('snapshot.tmp', file);
-await writeFile(temp, JSON.stringify({ ...snapshot, art }));
+await writeFile(temp, JSON.stringify(snapshot));
 await rename(temp, file);
-console.log(`${snapshot.indicators.length} indicators, ${snapshot.lists.length} lists, paintings: ${Object.values(art).map((a) => a?.title ?? 'none').join('; ')}`);
+console.log(`${snapshot.indicators.length} indicators, ${snapshot.lists.length} lists`);

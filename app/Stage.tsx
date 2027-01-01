@@ -28,7 +28,7 @@ function Drawn({ indicator }: { indicator: Indicator }) {
     }
     if (reducedMotion()) { pen.at = 1; move(); return }
     move()
-    const tween = gsap.to(pen, { at: 1, duration: 2, delay: 0.5, ease: 'power2.inOut', onUpdate: move })
+    const tween = gsap.to(pen, { at: 1, duration: 1.2, delay: 0.2, ease: 'power2.inOut', onUpdate: move })
     return () => { tween.kill() }
   }, [])
   // The line bends into the next series; the light rides along.
@@ -54,12 +54,12 @@ export function Stage({ data, indicators, live, open }: { data: Snapshot; indica
   const drawn = (current.series?.length ?? 0) > 1
 
   return (
-    <Discover className="flex flex-1 flex-col gap-6 pt-6 lg:gap-8">
+    <Discover live={live} className="flex flex-1 flex-col gap-6 pt-6 lg:gap-8">
       <div className="grid flex-1 gap-6 lg:grid-cols-[minmax(20rem,1fr)_2fr] lg:gap-10">
         <div className="on-art self-end lg:self-center" aria-live="polite">
           <h2 className="text-lg leading-snug font-medium text-balance sm:text-xl">{current.label}</h2>
           <p className="mt-1 text-[clamp(3.25rem,6.6vw,6.5rem)] leading-none font-semibold tracking-[-.05em] whitespace-nowrap tabular-nums">
-            <Count value={current.value} format={(v) => number(v, current.decimals)} delay={0.3} />
+            <Count value={current.value} format={(v) => number(v, current.decimals)} delay={0.15} />
             <span className="text-[.3em] font-normal tracking-normal">{unitText(current.unit)}</span>
           </p>
           <div className="mt-3 text-sm leading-relaxed">
@@ -80,12 +80,12 @@ export function Stage({ data, indicators, live, open }: { data: Snapshot; indica
             const on = i === current
             return (
               <li key={i.id} data-drop className="min-w-0">
-                <GlassCard live={live} tintColor={on ? '#ffffff38' : '#0b101a73'} className="flex h-full flex-col rounded-[24px] p-4 text-white transition-transform duration-300 hover:-translate-y-1">
+                <GlassCard adaptive={false} live={live} tintColor={on ? '#ffffff38' : '#0b101a73'} className="flex h-full flex-col rounded-[24px] p-4 text-white transition-transform duration-300 hover:-translate-y-1">
                   <h3 className="text-sm leading-snug font-medium">
                     <button type="button" aria-pressed={on} onClick={() => setId(i.id)} className="on-art text-left after:absolute after:inset-0 after:rounded-[24px]">{i.label.replace(' per US dollar', '').replace(', selling price', '')}</button>
                   </h3>
                   <p className="on-art mt-auto truncate pt-2 text-xl leading-tight font-semibold tracking-tight tabular-nums xl:text-2xl">
-                    <Count value={i.value} format={(v) => number(v, i.decimals)} delay={0.6} />
+                    <Count value={i.value} format={(v) => number(v, i.decimals)} delay={0.3} />
                     <span className="text-xs font-normal tracking-normal">{unitText(i.unit)}</span>
                   </p>
                   {(i.series?.length ?? 0) > 1 && <LineChart indicator={i} interactive={false} className="mt-2 h-7 short:hidden" />}

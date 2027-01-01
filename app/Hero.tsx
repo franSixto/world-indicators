@@ -4,7 +4,7 @@ import { reducedMotion, signed } from './data'
 
 type Year = [year: number, anomaly: number]
 const COLD = [58, 134, 236], MID = [214, 222, 232], HOT = [240, 58, 48]
-const INTRO = 2200
+const INTRO = 1400
 
 export function colour(v: number, limit: number) {
   const t = Math.min(1, Math.abs(v) / limit)
@@ -129,7 +129,7 @@ export function Hero({ years: given }: { years: Year[] }) {
         className="absolute top-0 left-0 cursor-grab rounded-[32px] active:cursor-grabbing"
       >
         <div className="hint">
-          <GlassCard surface="clear" tintColor="#0a1a308c" live={moving} className="w-40 rounded-[32px] p-4 text-center sm:w-48 sm:p-5">
+          <GlassCard surface="clear" adaptive={false} tintColor="#0a1a308c" live={moving} className="w-40 rounded-[32px] p-4 text-center sm:w-48 sm:p-5">
             <p className="text-4xl leading-none font-semibold tracking-tight tabular-nums sm:text-5xl">{year}</p>
             <p className="mt-2 text-lg leading-tight font-medium tabular-nums sm:text-xl">{signed(value)} °C</p>
             <p className="mt-1 text-xs font-medium">vs 1951–1980 average</p>

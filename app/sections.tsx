@@ -25,7 +25,7 @@ function Chapters({ title, art, chapters }: { title: string; art?: Art | null; c
   useEffect(() => {
     if (tab === shown) return
     if (reducedMotion()) return setShown(tab)
-    const tween = gsap.to(content.current, { autoAlpha: 0, y: -18, duration: 0.28, ease: 'power2.in', onComplete: () => setShown(tab) })
+    const tween = gsap.to(content.current, { autoAlpha: 0, y: -18, duration: 0.18, ease: 'power2.in', onComplete: () => setShown(tab) })
     return () => { tween.kill(); gsap.set(content.current, { clearProps: 'all' }) }
   }, [tab, shown])
 
@@ -48,7 +48,7 @@ function Panel({ data, list, title, live, className = '', children }: { data: Sn
   if (!list) return null
   return (
     <section data-drop className={`min-w-0 ${className}`}>
-      <GlassCard live={live} tintColor="#0b101aa6" className="flex h-full flex-col rounded-[28px] p-5 text-white sm:p-6 short:p-4">
+      <GlassCard adaptive={false} live={live} tintColor="#0b101aa6" className="flex h-full flex-col rounded-[28px] p-5 text-white sm:p-6 short:p-4">
         <h2 className="mb-4 text-lg short:mb-2 font-semibold tracking-tight">{(title ?? list.title).replace(/\d{4}-\d{2}-\d{2}/, date)}</h2>
         {list.items.length ? children ?? <Rows list={list} /> : <p>Nothing to report right now.</p>}
         <div className="mt-auto pt-4 short:pt-2"><Credit data={data} id={list.source} /></div>
@@ -70,8 +70,8 @@ function Rows({ list, columns = 'sm:grid-cols-2' }: { list: List; columns?: stri
 }
 
 /** Panels rest at the bottom, so the painting keeps the sky. */
-const Shelf = ({ className = '', children }: { className?: string; children: ReactNode }) => (
-  <Discover className={`mt-auto grid gap-3 pt-[24dvh] lg:pt-6 ${className}`}>{children}</Discover>
+const Shelf = ({ live, className = '', children }: { live: boolean; className?: string; children: ReactNode }) => (
+  <Discover live={live} className={`mt-auto grid gap-3 pt-[24dvh] lg:pt-6 ${className}`}>{children}</Discover>
 )
 
 export function useNow() {
@@ -108,10 +108,10 @@ export function People({ data, open }: Props) {
   const wide = 'lg:w-3/4 lg:max-w-5xl'
   return (
     <Chapters title="People" art={data.art?.people} chapters={[
+      { name: 'Reading', view: (live) => <Shelf live={live} className={wide}><Panel data={data} list={wiki} live={live}>{wiki && <RankBars items={wiki.items} />}</Panel></Shelf> },
+      { name: 'Technology', view: (live) => <Shelf live={live} className={wide}><Panel data={data} list={tech} live={live} /></Shelf> },
+      { name: 'Holidays', view: (live) => <Shelf live={live} className={wide}><Panel data={data} list={holidays} live={live} /></Shelf> },
       { name: 'Living', view: (live) => <Stage indicators={pick(data, 'population', 'life', 'poverty', 'internet')} {...{ data, live, open }} /> },
-      { name: 'Reading', view: (live) => <Shelf className={wide}><Panel data={data} list={wiki} live={live}>{wiki && <RankBars items={wiki.items} />}</Panel></Shelf> },
-      { name: 'Technology', view: (live) => <Shelf className={wide}><Panel data={data} list={tech} live={live} /></Shelf> },
-      { name: 'Holidays', view: (live) => <Shelf className={wide}><Panel data={data} list={holidays} live={live} /></Shelf> },
     ]} />
   )
 }
@@ -120,20 +120,20 @@ export function Planet({ data, open }: Props) {
   const [weather, air, quakes, events] = ['city-weather', 'city-air', 'quake-list', 'natural-events'].map((id) => listOf(data, id))
   return (
     <Chapters title="Planet" art={data.art?.planet} chapters={[
-      ...(data.stripes ? [{ name: 'Warming', view: () => <Hero years={data.stripes!.years} /> }] : []),
-      { name: 'Climate', view: (live) => <Stage indicators={pick(data, 'co2', 'temp-anomaly', 'renewables')} {...{ data, live, open }} /> },
       { name: 'Earth', view: (live) => (
-        <Shelf className="lg:grid-cols-[3fr_2fr]">
+        <Shelf live={live} className="lg:grid-cols-[3fr_2fr]">
           <Panel data={data} list={quakes} live={live}>{quakes && <Quakes items={quakes.items} />}</Panel>
           <Panel data={data} list={events} live={live}>{events && <Rows list={events} columns="" />}</Panel>
         </Shelf>
       ) },
       { name: 'Cities', view: (live) => (
-        <Shelf className="lg:grid-cols-2">
+        <Shelf live={live} className="lg:grid-cols-2">
           <Panel data={data} list={weather} live={live}>{weather && <DotScale items={weather.items} />}</Panel>
           <Panel data={data} list={air} title="Air quality index (US scale, lower is better)" live={live}>{air && <DotScale items={air.items} />}</Panel>
         </Shelf>
       ) },
+      { name: 'Climate', view: (live) => <Stage indicators={pick(data, 'co2', 'temp-anomaly')} {...{ data, live, open }} /> },
+      ...(data.stripes ? [{ name: 'Warming', view: () => <Hero years={data.stripes!.years} /> }] : []),
     ]} />
   )
 }
@@ -164,13 +164,13 @@ export function Space({ data, open }: Props) {
   return (
     <Chapters title="Space" art={data.art?.space} chapters={[
       { name: 'Launches', view: (live) => (
-        <Discover className="mt-auto flex flex-1 flex-col gap-8 pt-6 short:gap-4 short:pt-2">
+        <Discover live={live} className="mt-auto flex flex-1 flex-col gap-8 pt-6 short:gap-4 short:pt-2">
           <Launch data={data} />
           <Panel data={data} list={launches} live={live}>{launches && <Rows list={launches} columns="sm:grid-cols-2 lg:grid-cols-3" />}</Panel>
         </Discover>
       ) },
       { name: 'Solar storms', view: (live) => <Stage indicators={pick(data, 'kp')} {...{ data, live, open }} /> },
-      { name: 'Headlines', view: (live) => <Shelf className="lg:w-3/4 lg:max-w-5xl"><Panel data={data} list={news} live={live} /></Shelf> },
+      { name: 'Headlines', view: (live) => <Shelf live={live} className="lg:w-3/4 lg:max-w-5xl"><Panel data={data} list={news} live={live} /></Shelf> },
     ]} />
   )
 }

@@ -8,7 +8,7 @@ import { gsap } from './motion'
 // Where the camera rests for each chapter. Past the first one the painting is enlarged,
 // so it can travel up to 7% each way without showing an edge.
 const CAMERA = [{ scale: 1, xPercent: 0, yPercent: 0 }, ...[[5, 4], [-5, -2], [4, -5], [-4, 5]].map(([xPercent, yPercent]) => ({ scale: 1.15, xPercent, yPercent }))]
-const TRAVEL = 1.8
+const TRAVEL = 1.1
 
 const REST = 2500
 
@@ -100,11 +100,11 @@ function Painted({ art, focus = 0, children }: SceneProps) {
     if (painting.current) {
       if (still) gsap.set(painting.current, { ...camera, autoAlpha: 1 })
       else if (seen.current) gsap.to(painting.current, { ...camera, autoAlpha: 1, duration: TRAVEL, ease: 'power3.inOut', overwrite: true })
-      else gsap.fromTo(painting.current, { ...camera, scale: camera.scale + 0.12, autoAlpha: 0 }, { ...camera, autoAlpha: 1, duration: 2.4, ease: 'power3.out', overwrite: true })
+      else gsap.fromTo(painting.current, { ...camera, scale: camera.scale + 0.12, autoAlpha: 0 }, { ...camera, autoAlpha: 1, duration: 1.3, ease: 'power3.out', overwrite: true })
     }
     seen.current = true
     setLive(true)
-    const id = setTimeout(() => setLive(false), still ? 300 : 3000)
+    const id = setTimeout(() => setLive(false), still ? 300 : 1600)
     return () => clearTimeout(id)
   }, [loaded, focus, bare])
 
@@ -132,9 +132,11 @@ function Painted({ art, focus = 0, children }: SceneProps) {
             srcSet={`${art.small} 1400w, ${art.large} 2560w`}
             sizes="(orientation: portrait) 180vh, 115vw"
             alt={`${art.title}, painting by ${art.artist}`}
-            onLoad={() => setLoaded(true)}
+            decoding="async"
+            // Unpacked off the main thread first: done on arrival, it would freeze the entrance.
+            onLoad={(event) => { const ready = () => setLoaded(true); event.currentTarget.decode().then(ready, ready) }}
             onError={() => setLoaded(true)}
-            className="invisible absolute inset-0 size-full object-cover"
+            className="invisible absolute inset-0 size-full object-cover will-change-transform"
           />
         )}
         {/* Keeps the words readable on bright paintings. */}

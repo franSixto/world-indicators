@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectScenes, COLLECTION, describeArt, pickArt, pickScenes, THEMES } from '../src/art.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { describeArt } from '../src/art.js';
+import { COLLECTION, pickArt, pickScenes, THEMES } from '../src/collection.js';
 
 const at = (iso) => pickArt(new Date(iso)).id;
 
@@ -42,13 +44,10 @@ test('themes only name paintings of the collection', () => {
   for (const id of Object.values(THEMES).flat()) assert.ok(known.has(id), String(id));
 });
 
-test('a section keeps its previous painting when the museum does not answer', async () => {
-  const previous = { money: { id: 1, title: 'Before' } };
-  const { art, errors } = await collectScenes({
-    now: new Date('2026-12-29T12:00:00Z'), folder: new URL('file:///nowhere/'), previous,
-    fetchOk: async () => { throw new Error('HTTP 503'); },
-  });
-  assert.equal(art.money.title, 'Before');
-  assert.equal(art.space, null);
-  assert.equal(errors.length, 5);
+test('every painting of the collection is saved and described', () => {
+  const paintings = JSON.parse(readFileSync(new URL('../src/paintings.json', import.meta.url)));
+  for (const { id } of COLLECTION) {
+    assert.equal(paintings[id]?.id, id, `painting ${id}`);
+    for (const file of [paintings[id].large, paintings[id].small]) assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), file);
+  }
 });

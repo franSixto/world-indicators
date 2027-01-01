@@ -16,11 +16,13 @@ Open http://localhost:4173. Needs Node 22 or later. `npm run build` writes the s
 
 ## How it works
 
-`src/collect.js` calls every source once and writes `public/data/snapshot.json`. The page only reads that file, so visitors never call the APIs. If a source fails, its last good data stays on the page with a notice.
+`src/collect.js` calls every source once and writes `public/data/snapshot.json`. The page shows that file at once, then `src/live.js` asks each source again from the visitor's browser whenever its time has come (`EVERY`, from five minutes to a day), and keeps the result in `localStorage`. So the data stays current even if nothing is published for weeks. If a source fails, its last good data stays; if it keeps failing, the page says so.
+
+Sources must allow reads from other sites (CORS). `vite.config.ts` limits the page to the sources' own addresses.
 
 ## Paintings
 
-`src/art.js` holds a hand-picked list of CC0 paintings from the Cleveland Museum of Art. Each day the collector saves one for the cover and one per section in `public/data/art/`, so the page never calls the museum. To add one, use a wide work without text or frames, check it behind the widgets, and list its id in `THEMES` if it suits a section.
+`src/collection.js` holds a hand-picked list of CC0 paintings from the Cleveland Museum of Art. They are all published in `public/art/`, and the page picks the day's cover and one per section from the visitor's date. To add one, use a wide work without text or frames, check it behind the widgets, list its id in `THEMES` if it suits a section, then run `npm run paint`.
 
 ## Sections and motion
 
@@ -49,8 +51,6 @@ npm run collect
 npm run deploy
 ```
 
-`.github/workflows/publish.yml` does the same every hour. It needs two repository secrets: `CLOUDFLARE_API_TOKEN` (from the "Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`. An open page checks for new data every five minutes.
-
-The collector runs on GitHub because it needs about 50 ms of CPU and `sharp`; Cloudflare's free cron allows 10 ms.
+`.github/workflows/publish.yml` does the same every hour. It needs two repository secrets: `CLOUDFLARE_API_TOKEN` (from the "Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`. This only freshens the first figures a visitor sees; the page updates itself either way.
 
 Check source terms first. Open-Meteo's free API, for example, is for non-commercial use, and CoinGecko requires attribution.
